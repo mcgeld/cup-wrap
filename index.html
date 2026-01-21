@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Cup Sleeve SVG Maker</title>
+  <style>
+    :root{
+      --bg1:#fff6fb; --bg2:#f3f7ff; --ink:#1f2a37; --muted:#6b7280;
+      --card:#ffffffcc; --accent:#7c3aed; --accent2:#06b6d4;
+      --good:#10b981; --bad:#ef4444; --shadow: 0 16px 40px rgba(17,24,39,.10);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color:var(--ink);
+      background:
+        radial-gradient(900px 400px at 15% 10%, rgba(124,58,237,.18), transparent 60%),
+        radial-gradient(900px 500px at 85% 15%, rgba(6,182,212,.18), transparent 55%),
+        linear-gradient(180deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      padding: 28px 16px 42px;
+    }
+    .wrap{ max-width: 980px; margin: 0 auto; }
+    h1{ margin:0; font-size:20px; }
+    .sub{ font-size:13px; color:var(--muted); margin-top:4px; }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 360px 1fr;
+      gap:16px;
+      margin-top: 16px;
+    }
+    @media (max-width: 900px){ .grid{ grid-template-columns: 1fr; } }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      border:1px solid rgba(0,0,0,.08);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+    }
+    .pad{ padding:16px; }
+
+    .topRow{
+      display:flex;
+      gap:10px;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom: 6px;
+    }
+    .units{
+      display:flex;
+      gap:8px;
+      align-items:center;
+      font-size:12px;
+      color:var(--muted);
+      user-select:none;
+    }
+    .seg{
+      display:inline-flex;
+      border:1px solid rgba(0,0,0,.15);
+      border-radius: 999px;
+      overflow:hidden;
+      background: rgba(255,255,255,.85);
+    }
+    .seg button{
+      margin:0;
+      padding:8px 10px;
+      border:0;
+      background:transparent;
+      cursor:pointer;
+      font-weight:700;
+      color:#111;
+      border-radius:0;
+      box-shadow:none;
+    }
+    .seg button.active{
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color:white;
+    }
+
+    label{ display:block; font-size:12px; margin-top:12px; margin-bottom:6px; }
+    input{
+      width:100%;
+      padding:11px 12px;
+      border-radius:14px;
+      border:1px solid rgba(0,0,0,.15);
+      font-size:14px;
+      outline:none;
+      background: rgba(255,255,255,.9);
+    }
+    input:focus{
+      border-color: rgba(124,58,237,.55);
+      box-shadow: 0 0 0 4px rgba(124,58,237,.16);
+    }
+
+    .help{
+      margin-top:10px;
+      font-size:12px;
+      color:var(--muted);
+      line-height:1.35;
+    }
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 11px;
+      background: rgba(0,0,0,.06);
+      padding: 2px 6px;
+      border-radius: 8px;
+      color:#374151;
+    }
+
+    .btns{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    button{
+      padding:11px 14px;
+      border-radius:14px;
+      border:none;
+      font-weight:700;
+      cursor:pointer;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      color:white;
+    }
+    button.secondary{
+      background:white;
+      color:#111;
+      border:1px solid rgba(0,0,0,.15);
+    }
+    button[disabled]{ opacity:.6; cursor:not-allowed; }
+
+    .status{
+      font-size:12px;
+      padding:10px 16px;
+      border-top:1px solid rgba(0,0,0,.08);
+      background: rgba(255,255,255,.55);
+    }
+    .status.ok{ color:var(--good); font-weight:700; }
+    .status.err{ color:var(--bad); font-weight:700; }
+
+    .preview{
+      width:100%;
+      aspect-ratio: 4/3;
+      border:1px dashed rgba(0,0,0,.25);
+      border-radius:16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      overflow:hidden;
+      background:white;
+    }
+    .preview svg{ width:100%; height:100%; }
+    .spinner{
+      width:64px; height:64px;
+      border-radius:16px;
+      border:4px solid rgba(124,58,237,.25);
+      border-top-color:var(--accent);
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .empty{ color:var(--muted); font-size:13px; text-align:center; padding: 14px; }
+  </style>
+</head>
+
+<body>
+<div class="wrap">
+  <h1>Cup Sleeve SVG Maker</h1>
+  <div class="sub">Generate a Cricut-friendly sleeve outline from three measurements</div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="pad">
+        <div class="topRow">
+          <div class="units">
+            <span>Units:</span>
+            <div class="seg" role="tablist" aria-label="Units">
+              <button id="u-mm" type="button" class="active" aria-selected="true">mm</button>
+              <button id="u-in" type="button" aria-selected="false">in</button>
+            </div>
+          </div>
+          <div class="units" id="unitHint">Entering millimeters</div>
+        </div>
+
+        <label for="ctop">Top circumference</label>
+        <input id="ctop" placeholder="260" autocomplete="off">
+
+        <label for="cbot">Bottom circumference</label>
+        <input id="cbot" placeholder="210" autocomplete="off">
+
+        <label for="s">Slant height (along the cup wall)</label>
+        <input id="s" placeholder="110" autocomplete="off">
+
+        <div class="help" id="help">
+          Tip: if you switch to inches, you can type fractions like
+          <span class="kbd">3 1/2</span>, <span class="kbd">1/8</span>, or <span class="kbd">2.75</span>.
+        </div>
+
+        <div class="btns">
+          <button id="gen" type="button">Generate</button>
+          <button id="demo" type="button" class="secondary">Demo</button>
+          <button id="download" type="button" class="secondary" disabled>Download</button>
+        </div>
+      </div>
+
+      <div class="status" id="status">Ready.</div>
+    </div>
+
+    <div class="card">
+      <div class="pad">
+        <div class="preview" id="preview">
+          <div class="empty">No SVG yet</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+
+  const ctopEl = $("ctop");
+  const cbotEl = $("cbot");
+  const sEl = $("s");
+  const genBtn = $("gen");
+  const demoBtn = $("demo");
+  const dlBtn = $("download");
+  const statusEl = $("status");
+  const previewEl = $("preview");
+
+  const uMM = $("u-mm");
+  const uIN = $("u-in");
+  const unitHint = $("unitHint");
+
+  let lastSVG = null;
+  let unitMode = "mm"; // "mm" or "in"
+
+  // If your nginx maps /api/ -> FastAPI, this is correct.
+  const API_BASE = "/api";
+
+  function setStatus(text, kind=""){
+    statusEl.className = "status" + (kind ? " " + kind : "");
+    statusEl.textContent = text;
+  }
+
+  function showSpinner(){
+    previewEl.innerHTML = `<div class="spinner" aria-label="Loading"></div>`;
+  }
+
+  function showEmpty(msg="No SVG yet"){
+    previewEl.innerHTML = `<div class="empty">${msg}</div>`;
+  }
+
+  // --- Inches-friendly parsing ---
+  // Accepts:
+  //  "3.5"
+  //  "3 1/2"
+  //  "3-1/2"
+  //  "1/8"
+  //  "  2  3/16  "
+  function parseInchesFriendly(s) {
+    if (!s) return null;
+    const raw = s.trim().toLowerCase();
+
+    // Allow comma decimals too
+    const normalized = raw.replace(",", ".").replace("-", " ");
+
+    // If it's a plain number, return it.
+    if (/^[+-]?(\d+(\.\d+)?|\.\d+)$/.test(normalized)) {
+      const n = Number(normalized);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    // Mixed number: "A B/C"
+    // Or fraction only: "B/C"
+    const parts = normalized.split(/\s+/).filter(Boolean);
+
+    let whole = 0;
+    let frac = 0;
+
+    if (parts.length === 1) {
+      // fraction only?
+      const m = parts[0].match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
+      if (!m) return null;
+      const num = Number(m[1]);
+      const den = Number(m[2]);
+      if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return null;
+      frac = num / den;
+      return frac;
+    }
+
+    if (parts.length === 2) {
+      // whole + fraction
+      const w = Number(parts[0]);
+      if (!Number.isFinite(w)) return null;
+
+      const m = parts[1].match(/^([+-]?\d+)\s*\/\s*(\d+)$/);
+      if (!m) return null;
+
+      const num = Number(m[1]);
+      const den = Number(m[2]);
+      if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return null;
+
+      whole = w;
+      frac = num / den;
+
+      // preserve sign on whole if present; common expectation: " -3 1/2 " => -3.5
+      const sign = whole < 0 ? -1 : 1;
+      return whole + sign * Math.abs(frac);
+    }
+
+    // Too many parts
+    return null;
+  }
+
+  function parseValueToMM(el) {
+    const raw = (el.value || "").trim();
+
+    if (unitMode === "mm") {
+      const n = Number(raw.replace(",", "."));
+      return Number.isFinite(n) ? n : null;
+    } else {
+      const inches = parseInchesFriendly(raw);
+      if (inches == null) return null;
+      return inches * 25.4;
+    }
+  }
+
+  function setUnits(mode) {
+    unitMode = mode;
+
+    uMM.classList.toggle("active", mode === "mm");
+    uIN.classList.toggle("active", mode === "in");
+    uMM.setAttribute("aria-selected", mode === "mm" ? "true" : "false");
+    uIN.setAttribute("aria-selected", mode === "in" ? "true" : "false");
+
+    if (mode === "mm") {
+      unitHint.textContent = "Entering millimeters";
+      ctopEl.placeholder = "260";
+      cbotEl.placeholder = "210";
+      sEl.placeholder = "110";
+    } else {
+      unitHint.textContent = "Entering inches (fractions allowed)";
+      ctopEl.placeholder = "10 1/4";
+      cbotEl.placeholder = "8 1/4";
+      sEl.placeholder = "4 1/3";
+    }
+
+    setStatus("Ready.");
+  }
+
+  async function generate(){
+    const CtopMM = parseValueToMM(ctopEl);
+    const CbotMM = parseValueToMM(cbotEl);
+    const sMM = parseValueToMM(sEl);
+
+    if (CtopMM == null || CbotMM == null || sMM == null){
+      setStatus(
+        unitMode === "mm"
+          ? "Please enter all three numbers."
+          : "Please enter valid inches (e.g. 3 1/2, 1/8, 2.75).",
+        "err"
+      );
+      return;
+    }
+
+    if (CtopMM <= CbotMM){
+      setStatus("Top circumference must be greater than bottom circumference.", "err");
+      return;
+    }
+    if (sMM <= 0){
+      setStatus("Slant height must be > 0.", "err");
+      return;
+    }
+
+    genBtn.disabled = true;
+    dlBtn.disabled = true;
+    showSpinner();
+    setStatus("Generating…");
+
+    try{
+      const res = await fetch(`${API_BASE}/generate`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ Ctop: CtopMM, Cbot: CbotMM, s: sMM })
+      });
+
+      if (!res.ok){
+        const t = await res.text();
+        throw new Error(t || `HTTP ${res.status}`);
+      }
+
+      const svg = await res.text();
+      lastSVG = svg;
+      previewEl.innerHTML = svg;
+      dlBtn.disabled = false;
+      setStatus("SVG ready.", "ok");
+
+    } catch (e){
+      console.error(e);
+      lastSVG = null;
+      showEmpty("Error generating SVG");
+      setStatus(e.message || "Request failed", "err");
+    } finally {
+      genBtn.disabled = false;
+    }
+  }
+
+  function loadDemo(){
+    if (unitMode === "mm") {
+      ctopEl.value = "260";
+      cbotEl.value = "210";
+      sEl.value = "110";
+    } else {
+      ctopEl.value = "10 1/4";
+      cbotEl.value = "8 1/4";
+      sEl.value = "4 1/3";
+    }
+    setStatus("Demo values loaded.");
+  }
+
+  function download(){
+    if (!lastSVG) return;
+
+    const blob = new Blob([lastSVG], {type: "image/svg+xml"});
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "sleeve.svg";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
+  }
+
+  // Attach handlers
+  genBtn.addEventListener("click", generate);
+  demoBtn.addEventListener("click", loadDemo);
+  dlBtn.addEventListener("click", download);
+
+  uMM.addEventListener("click", () => setUnits("mm"));
+  uIN.addEventListener("click", () => setUnits("in"));
+
+  // Enter triggers generate
+  [ctopEl, cbotEl, sEl].forEach(el => {
+    el.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") generate();
+    });
+  });
+
+  // Init
+  setUnits("mm");
+</script>
+</body>
+</html>
+
